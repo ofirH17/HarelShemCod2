@@ -2543,7 +2543,8 @@ const BASE_WORDS = ("תפוח|ירח|מפתח|גשר|כלב|שעון|ים|רכב
 "פינה|נקודה|קו|עיגול|משולש|ריבוע|כנף|זנב|נוצה|קן|שלד|מומיה|ערפד|כתם|גלגל|מנוע|מסלול|דגל|מדליה|גביע|כוכב ים|פופקורן|קקטוס|פטרייה|ארמון חול")
   .split("|").map(s => s.trim()).filter(Boolean);
 
-const VIETNAM_WORDS = ["וייטנאם", "האנוי", "סייגון", "מקלות אכילה", "כובע קש", "פרי הדרקון", "קוקוס", "ספרינג רול", "שדות אורז", "ג'ונגל"];
+const VIETNAM_WORDS = ["וייטנאם", "האנוי", "הוי יאן", "צ'ופסטיק", "כובע קש", "קוקוס", "ספרינג רול", "שדות אורז", "ג'ונגל"];
+const PACK_MAX = 3;
 
 /* ================= storage ================= */
 const LS = {
@@ -2578,6 +2579,9 @@ if (hash.startsWith("#spy")) startSpy(); else startHost();
    ====================================================== */
 function startHost() {
   let fam = LS.get("family", []);
+  { const ren = { "מקלות אכילה": "צ'ופסטיק", "סייגון": "הוי יאן" }, drop = ["פרי הדרקון"];
+    const f2 = []; fam.forEach(w => { if (drop.includes(w)) return; const n = ren[w] || w; if (!f2.includes(n)) f2.push(n); });
+    if (f2.join("|") !== fam.join("|")) { fam = f2; LS.set("family", fam); } }
   let famCount = LS.get("famCount", 5);
   let stats = LS.get("stats", { games: 0, wins: { b: 0, o: 0 }, assassin: { b: 0, o: 0 } });
   let game = LS.get("game", null);
@@ -2631,7 +2635,13 @@ function startHost() {
   function newGame() {
     const words = [], toks = new Set();
     const tryAdd = w => { const t = norm(w).split(" "); if (t.some(x => toks.has(x))) return false; t.forEach(x => toks.add(x)); words.push(w); return true; };
-    let nf = 0; for (const w of shuffle(fam)) { if (nf >= famCount) break; if (tryAdd(w)) nf++; }
+    let nf = 0, np = 0;
+    for (const w of shuffle(fam)) {
+      if (nf >= famCount) break;
+      const pack = VIETNAM_WORDS.includes(w);
+      if (pack && np >= PACK_MAX) continue;
+      if (tryAdd(w)) { nf++; if (pack) np++; }
+    }
     for (const w of shuffle(BASE_WORDS)) { if (words.length >= 25) break; tryAdd(w); }
     const mixed = shuffle(words); words.length = 0; words.push(...mixed);
     const start = Math.random() < 0.5 ? "b" : "o";
